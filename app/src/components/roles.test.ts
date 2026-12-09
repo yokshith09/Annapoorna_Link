@@ -31,8 +31,8 @@ describe("resolveRedirect", () => {
     expect(resolveRedirect("donor", "/")).toBe("/donor");
   });
 
-  it("logged in sponsor: /login redirects to sponsor home", () => {
-    expect(resolveRedirect("sponsor", "/login")).toBe("/sponsor");
+  it("logged in sponsor: /login stays open, so a tab can sign in as another account", () => {
+    expect(resolveRedirect("sponsor", "/login")).toBeNull();
   });
 
   it("logged in receiver: /about stays put", () => {

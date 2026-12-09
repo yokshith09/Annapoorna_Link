@@ -88,6 +88,11 @@ function saveStore(): void {
   }
 }
 
+/** Listings a donor posted in this browser (not the seeded demo listings). */
+export function postedListings(): Listing[] {
+  return listingStore.filter((l) => !FIXTURE_IDS.has(l.id));
+}
+
 /** Demo listings as the mock server would hold them: a pickup code and a full timeline. */
 function seedFixture(listing: Listing): Listing {
   return {

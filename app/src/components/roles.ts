@@ -51,15 +51,15 @@ export function roleFromPath(pathname: string): Role | null {
  * redirects to "/login". Every other path (/login, /about, /, unknown paths)
  * stays put, so NotFound handles unknown paths and RootRedirect handles "/".
  *
- * Logged in: "/" and "/login" go to the role's home; a path in a different role's
- * section goes to the role's home; everything else (own section, /about, unknown
- * paths -> NotFound) stays put.
+ * Logged in: "/" goes to the role's home; a path in a different role's section goes
+ * to the role's home; everything else stays put. "/login" stays open so a tab can
+ * sign in as a different account (each tab keeps its own session, see AuthContext).
  */
 export function resolveRedirect(role: Role | null, pathname: string): string | null {
   if (role === null) {
     return roleFromPath(pathname) !== null ? "/login" : null;
   }
-  if (pathname === "/" || pathname === "/login") {
+  if (pathname === "/") {
     return ROLE_HOME[role];
   }
   const section = roleFromPath(pathname);

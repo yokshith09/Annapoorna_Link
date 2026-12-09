@@ -14,6 +14,7 @@ import {
   listingStore,
   listingTakenFor,
   mealsDeliveredFor,
+  postedListings,
 } from "./listings";
 
 // Receiver-side mock server: offers, needs and history, per receiver org.
@@ -112,6 +113,47 @@ function seedOffers(nowMs: number): StoredOffer[] {
 }
 
 const offerStore: StoredOffer[] = seedOffers(Date.now());
+
+const POSTED_OFFER_MS = 30 * 60_000;
+
+/**
+ * Food a donor posts in this browser is offered to every demo kitchen that can take it (veg-only
+ * kitchens only get veg food), nearest first; the first kitchen to accept gets it, as in the
+ * server's cascade. Built from the posted listings each time, so every tab sees the same offers.
+ */
+function postedOffers(): StoredOffer[] {
+  const receivers = Object.values(ORGS).filter((o) => o.type === "receiver");
+  return postedListings().flatMap((listing) => {
+    const eligible = receivers
+      .filter((r) => !r.veg_only || listing.veg)
+      .map((r) => ({ r, km: orgDistanceKm(listing.donor_org, r.id) ?? 5 }))
+      .sort((a, b) => a.km - b.km);
+    const expires = Math.min(Date.parse(listing.pickup_by), Date.parse(listing.created_at) + POSTED_OFFER_MS);
+    return eligible.map(({ r, km }, i) => ({
+      receiver_org_id: r.id,
+      offer: {
+        id: `off-${listing.id}-${r.id.slice(4)}`,
+        listing,
+        rank: i + 1,
+        score: Math.max(0.5, 0.92 - i * 0.08),
+        reasons: [
+          { en: `${km} km from the donor`, te: `దాత నుండి ${km} కి.మీ.` },
+          ...(r.veg_only
+            ? [{ en: "Veg, matches your preference", te: "శాకాహారం, మీ ప్రాధాన్యతకు సరిపోతుంది" }]
+            : []),
+        ],
+        expires_at: new Date(expires).toISOString(),
+        distance_km: km,
+        eta_min: etaMinFor(km),
+      },
+    }));
+  });
+}
+
+/** Seeded demo offers plus offers for food posted in this browser. */
+function allOffers(): StoredOffer[] {
+  return [...offerStore, ...postedOffers()];
+}
 const decisions: Record<string, Decision> = readJson(DECISIONS_KEY, {});
 
 // Demo listings are re-seeded on load, so re-apply saved accepts: the donor keeps seeing who
@@ -177,12 +219,12 @@ function viewOf(s: StoredOffer, nowMs: number): Offer {
 
 /** Receiver orgs that were offered this listing (they hear when it is taken or cancelled). */
 export function orgsOfferedListing(listingId: string): string[] {
-  return offerStore.filter((s) => s.offer.listing.id === listingId).map((s) => s.receiver_org_id);
+  return allOffers().filter((s) => s.offer.listing.id === listingId).map((s) => s.receiver_org_id);
 }
 
 /** GET /api/offers: pending offers (open or just expired) for the org, best rank first. */
 export function offersForOrg(orgId: string, nowMs = Date.now()): Offer[] {
-  return offerStore
+  return allOffers()
     .filter(
       (s) =>
         s.receiver_org_id === orgId &&
@@ -195,7 +237,7 @@ export function offersForOrg(orgId: string, nowMs = Date.now()): Offer[] {
 
 /** GET /api/offers/:id. Undefined when the offer is not this org's. */
 export function offerForOrg(orgId: string, offerId: string, nowMs = Date.now()): Offer | undefined {
-  const s = offerStore.find((o) => o.offer.id === offerId && o.receiver_org_id === orgId);
+  const s = allOffers().find((o) => o.offer.id === offerId && o.receiver_org_id === orgId);
   return s ? viewOf(s, nowMs) : undefined;
 }
 
@@ -207,7 +249,7 @@ function findOpen(
   offerId: string,
   nowMs: number,
 ): { ok: true; stored: StoredOffer } | { ok: false; reason: "not_found" | "expired" | "not_open" } {
-  const stored = offerStore.find((o) => o.offer.id === offerId && o.receiver_org_id === orgId);
+  const stored = allOffers().find((o) => o.offer.id === offerId && o.receiver_org_id === orgId);
   if (!stored) return { ok: false, reason: "not_found" };
   const status = statusOf(stored, nowMs);
   if (status === "expired") return { ok: false, reason: "expired" };
@@ -440,7 +482,7 @@ function lastEventAt(listing: Listing, status: string): string | undefined {
 
 /** Newest first, at most 50. */
 export function receiverHistory(orgId: string, nowMs = Date.now()): ReceiverHistoryItem[] {
-  const fromOffers: ReceiverHistoryItem[] = offerStore
+  const fromOffers: ReceiverHistoryItem[] = allOffers()
     .filter((s) => s.receiver_org_id === orgId)
     .flatMap((s) => {
       const status = statusOf(s, nowMs);

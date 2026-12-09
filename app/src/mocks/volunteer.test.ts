@@ -24,14 +24,24 @@ async function donorListing(call: Awaited<ReturnType<typeof api>>, id: string): 
   return res.body as Listing;
 }
 
+/** Ravi starts the demo free; he takes the seeded open task (lst-101) first. */
+async function takeSeededTask(call: Awaited<ReturnType<typeof api>>) {
+  const res = await call("POST", "/api/tasks/tsk-lst-101/accept", undefined, RAVI);
+  expect(res.status).toBe(200);
+}
+
 async function receiverListing(call: Awaited<ReturnType<typeof api>>, id: string) {
   const res = await call("GET", "/api/listings", undefined, ANNADANAM);
   return (res.body as Listing[]).find((l) => l.id === id);
 }
 
 describe("volunteer tasks come from claimed listings", () => {
-  it("shows Ravi's active task first, then open tasks, and never sends codes", async () => {
+  it("Ravi starts free; once he takes a task it comes first, and codes are never sent", async () => {
     const call = await api();
+    const before = (await call("GET", "/api/tasks", undefined, RAVI)).body as Task[];
+    expect(before.every((t) => t.status === "open")).toBe(true);
+    expect(before.some((t) => t.id === "tsk-lst-101")).toBe(true);
+    await takeSeededTask(call);
     const tasks = (await call("GET", "/api/tasks", undefined, RAVI)).body as Task[];
     expect(tasks[0]).toMatchObject({
       id: "tsk-lst-101",
@@ -47,6 +57,7 @@ describe("volunteer tasks come from claimed listings", () => {
 
   it("refuses a second task while one is active", async () => {
     const call = await api();
+    await takeSeededTask(call);
     const res = await call("POST", "/api/tasks/tsk-lst-108/accept", undefined, RAVI);
     expect(res.status).toBe(409);
     expect((res.body as { error_code: string }).error_code).toBe("TASK_ALREADY_ACTIVE");
@@ -54,6 +65,7 @@ describe("volunteer tasks come from claimed listings", () => {
 
   it("a wrong pickup code shows the tries left, and five wrong tries lock it", async () => {
     const call = await api();
+    await takeSeededTask(call);
     const first = await call("POST", "/api/tasks/tsk-lst-101/pickup", { code: "0000" }, RAVI);
     expect(first.status).toBe(422);
     expect(first.body).toMatchObject({ error_code: "WRONG_CODE", tries_left: 4 });
@@ -66,6 +78,7 @@ describe("volunteer tasks come from claimed listings", () => {
 
   it("pickup and delivery use the donor's and the kitchen's codes and update the listing", async () => {
     const call = await api();
+    await takeSeededTask(call);
     const pickupCode = (await donorListing(call, "lst-101")).pickup_code!;
     const pickedUp = await call(
       "POST",
@@ -82,7 +95,7 @@ describe("volunteer tasks come from claimed listings", () => {
     const delivered = await call(
       "POST",
       "/api/tasks/tsk-lst-101/deliver",
-      { code: deliveryCode, meals_delivered: 140 },
+      { code: deliveryCode, meals_delivered: 38 },
       RAVI,
     );
     expect(delivered.status).toBe(200);
@@ -93,7 +106,7 @@ describe("volunteer tasks come from claimed listings", () => {
       id: string;
       meals: number;
     }[];
-    expect(history[0]).toMatchObject({ id: "tsk-lst-101", meals: 140 });
+    expect(history[0]).toMatchObject({ id: "tsk-lst-101", meals: 38 });
   });
 
   it("a kitchen accepting an offer creates an open task for volunteers", async () => {
@@ -112,6 +125,7 @@ describe("volunteer tasks come from claimed listings", () => {
 
   it("availability returns { ok } and an unavailable volunteer only sees their own task", async () => {
     const call = await api();
+    await takeSeededTask(call);
     const res = await call("PUT", "/api/volunteer/availability", { available: false }, RAVI);
     expect(res.body).toEqual({ ok: true });
     const tasks = (await call("GET", "/api/tasks", undefined, RAVI)).body as Task[];

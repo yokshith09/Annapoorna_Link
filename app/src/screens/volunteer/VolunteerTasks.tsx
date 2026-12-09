@@ -9,7 +9,7 @@ import { Card } from "../../components/ui/Card";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
 import { Countdown } from "../../components/food/FoodBits";
-import { formatNumber } from "../../components/food/format";
+import { formatNumber, itemsTitle } from "../../components/food/format";
 import {
   ApiError,
   acceptTask,
@@ -87,6 +87,9 @@ function ActiveCard({ task }: { task: Task }) {
       <p className="font-bold leading-snug text-ink">
         {t("volunteer.task.route", { from: task.pickup.area, to: task.delivery.area })}
       </p>
+      <p className="text-sm font-semibold text-ink">
+        {t("volunteer.task.food", { food: itemsTitle(task.listing), donor: task.pickup.name })}
+      </p>
       <div className="flex flex-wrap items-center gap-2 text-sm text-ink/70">
         <span>{t("volunteer.task.meals", { count: formatNumber(task.meals, lang) })}</span>
         <span aria-hidden="true">·</span>
@@ -128,6 +131,9 @@ function OpenTaskCard({
         </p>
       </div>
       <div className="flex flex-1 flex-col gap-3 px-4">
+        <p className="text-sm font-semibold text-ink">
+          {t("volunteer.task.food", { food: itemsTitle(task.listing), donor: task.pickup.name })}
+        </p>
         <div className="flex flex-wrap items-center gap-2 text-sm text-ink/70">
           <span className="rounded-full bg-leaf-50 px-3 py-1 font-bold text-leaf-800">
             {t("volunteer.task.meals", { count: formatNumber(task.meals, lang) })}

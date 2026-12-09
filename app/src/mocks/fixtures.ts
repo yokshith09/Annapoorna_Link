@@ -88,19 +88,20 @@ export const LISTINGS: Listing[] = [
   listing({
     id: "lst-101",
     donor_org: "org-sri-sai",
+    // Different food from a typical test post (veg biryani + dal), so a volunteer never mixes the
+    // two up; claimed with no volunteer yet, so Ravi starts the demo free to take a new task.
     items: [
-      { name: "Veg biryani", category: "rice_dish", qty_meals: 100 },
-      { name: "Dal", category: "curry", qty_meals: 50 },
+      { name: "Pulihora", category: "rice_dish", qty_meals: 25 },
+      { name: "Sambar", category: "curry", qty_meals: 15 },
     ],
-    total_meals: 150,
+    total_meals: 40,
     veg: true,
     allergens: [],
     storage: "hot",
     cooked_at: at(-90),
     pickup_by: at(85),
-    status: "volunteer_assigned",
+    status: "claimed",
     receiver_org: "org-annadanam",
-    volunteer: "Ravi K.",
   }),
   listing({
     id: "lst-102",

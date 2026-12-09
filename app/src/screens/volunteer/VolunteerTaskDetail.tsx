@@ -10,7 +10,7 @@ import { useParams } from "react-router-dom";
 import { Screen } from "../../components/Screen";
 import { SafetyCard } from "../../components/SafetyCard";
 import { Countdown } from "../../components/food/FoodBits";
-import { formatNumber } from "../../components/food/format";
+import { formatNumber, itemsTitle } from "../../components/food/format";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -375,7 +375,7 @@ export default function VolunteerTaskDetail() {
       <PhotoBanner
         photoId={PHOTOS.packingBags}
         className="h-36 sm:h-48"
-        eyebrow={t("volunteer.task.meals", { count: formatNumber(task.meals, lang) })}
+        eyebrow={`${t("volunteer.task.meals", { count: formatNumber(task.meals, lang) })} · ${itemsTitle(task.listing)}`}
         title={t("volunteer.task.route", { from: task.pickup.area, to: task.delivery.area })}
       />
       {step === 1 && (
