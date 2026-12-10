@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { config } from "../../config";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useAuth } from "../../auth/useAuth";
@@ -147,7 +148,12 @@ function OpenTaskCard({
           {t(task.vehicle_fit ? "volunteer.task.vehicleFit" : "volunteer.task.vehicleNoFit")}
         </p>
         <span className="flex-1" />
-        <Button size="lg" block disabled={disabled || busy} onClick={() => onAccept(task.id)}>
+        <Button
+          size="lg"
+          block
+          disabled={disabled || busy || (!config.useMocks && !task.vehicle_fit)}
+          onClick={() => onAccept(task.id)}
+        >
           {t(busy ? "volunteer.task.accepting" : "volunteer.task.accept")}
         </Button>
       </div>

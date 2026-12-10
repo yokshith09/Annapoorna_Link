@@ -120,12 +120,16 @@ export function createApiRouter(d: ApiDeps): Router {
       const pickup = repo.pickupFor(l.id);
       const mine = pickup?.receiver_org_id === a.orgId;
       const claimedAt = repo.eventsFor(l.id).find((e) => e.type === "claimed")?.created_at;
+      const terminalAt =
+        l.status === "cancelled" || l.status === "expired"
+          ? repo.eventsFor(l.id).find((e) => e.type === l.status)?.created_at
+          : undefined;
       items.push({
         offer_id: o.id,
         offer_status: publicOfferStatus(o.status),
         listing: toListing(repo, l, a),
         meals_delivered: mine ? (pickup?.meals_delivered ?? null) : null,
-        at: (o.status === "accepted" ? (pickup?.delivered_at ?? claimedAt) : undefined) ?? o.expires_at,
+        at: (o.status === "accepted" ? (terminalAt ?? pickup?.delivered_at ?? claimedAt) : undefined) ?? o.expires_at,
       });
     }
     items.sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
@@ -166,7 +170,7 @@ export function createApiRouter(d: ApiDeps): Router {
       const donor = repo.orgById(l.donor_org_id);
       const p = repo.pickupFor(l.id);
       return l.status === "claimed" && !!p && !p.volunteer_user_id && !!donor
-        && (vol.capacity_meals ?? 0) >= l.total_meals && haversineKm(here, donor) <= TASK_RADIUS_KM;
+        && haversineKm(here, donor) <= TASK_RADIUS_KM;
     });
     res.json([...mine, ...open].map((l) => toTask(repo, l, a)));
   });

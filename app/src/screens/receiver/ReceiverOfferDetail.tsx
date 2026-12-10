@@ -104,6 +104,9 @@ export default function ReceiverOfferDetail() {
   }
 
   const status = offer?.status ?? "open";
+  const listingStatus = offer?.listing.status;
+  const isCancelled = listingStatus === "cancelled";
+  const isListingExpired = listingStatus === "expired";
   const code = offer?.listing.delivery_code;
   // The donor's area and this kitchen, with the offer's distance.
   const route = offer
@@ -150,7 +153,12 @@ export default function ReceiverOfferDetail() {
           <DetailColumns
             main={
               <>
-                {status === "expired" && (
+                {isCancelled && (
+                  <p role="alert" className="rounded-2xl bg-chilli-700 p-4 font-bold text-white">
+                    {t("receiver.offer.cancelled")}
+                  </p>
+                )}
+                {!isCancelled && (status === "expired" || isListingExpired) && (
                   <p role="alert" className="rounded-2xl bg-chilli-700 p-4 font-bold text-white">
                     {t("receiver.offer.expired")}
                   </p>
@@ -160,7 +168,7 @@ export default function ReceiverOfferDetail() {
                     {t("receiver.offer.declined")}
                   </p>
                 )}
-                {status === "accepted" && (
+                {status === "accepted" && !isCancelled && !isListingExpired && (
                   <p role="status" className="rounded-2xl bg-leaf-800 p-4 font-bold text-white">
                     {t("receiver.offer.accepted")}
                   </p>
@@ -192,7 +200,7 @@ export default function ReceiverOfferDetail() {
                     ))}
                   </ul>
                 </Card>
-                {(status === "open" || status === "accepted") && (
+                {(status === "open" || status === "accepted") && !isCancelled && !isListingExpired && (
                   <Card className="flex flex-col gap-1 p-4">
                     {!offer.volunteer_first_name ? (
                       <p className="text-ink/70">{t("receiver.offer.noVolunteer")}</p>
@@ -289,7 +297,7 @@ export default function ReceiverOfferDetail() {
             }
             side={
               <>
-                {status === "accepted" && code && (
+                {status === "accepted" && !isCancelled && !isListingExpired && code && (
                   <Card className="flex flex-col items-center gap-2 p-4 text-center">
                     <h2 className="font-bold text-ink">{t("receiver.offer.deliveryCode")}</h2>
                     <p

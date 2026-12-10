@@ -142,7 +142,7 @@ export type OfferStatus = z.infer<typeof OfferStatusSchema>;
 export const OfferSchema = z.object({
   id: z.string(),
   status: OfferStatusSchema,
-  listing: ListingSchema,
+  listing: ListingSchema.extend({ timeline: z.array(TimelineEventSchema).optional() }),
   rank: z.number().int().min(1),
   score: z.number(),
   reasons: z.array(z.object({ en: z.string(), te: z.string() })),

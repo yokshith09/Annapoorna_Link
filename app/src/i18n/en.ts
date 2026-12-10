@@ -277,8 +277,10 @@ export const en = {
   "receiver.offer.expiredGone":
     "An offer expired before it was accepted and has moved to the next kitchen.",
   "receiver.offer.expired": "This offer has expired.",
+  "receiver.offer.cancelled": "This listing was cancelled by the donor.",
   "receiver.offer.accepted": "Accepted. Show the delivery code to the volunteer.",
   "receiver.offer.declined": "You declined this offer.",
+  "receiver.incoming.cancelledGone": "A claimed delivery was cancelled by the donor.",
   "receiver.offer.deliveryCode": "Delivery code",
   "receiver.offer.deliveryCodeHint": "Show this to the volunteer at delivery.",
   "receiver.offer.volunteer": "Volunteer: {name}",
@@ -385,6 +387,7 @@ export const en = {
   "receiver.history.status.accepted": "On its way",
   "receiver.history.status.declined": "Declined",
   "receiver.history.status.expired": "Missed",
+  "receiver.history.status.cancelled": "Cancelled",
   "receiver.offer.volunteerCandidate": "Nearest free volunteer: {name}",
   "receiver.offer.volunteerToDonor": "About {min} min to reach the donor",
   "receiver.offer.volunteerPickedUp": "Food picked up",

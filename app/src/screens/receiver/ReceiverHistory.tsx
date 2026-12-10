@@ -15,13 +15,14 @@ import { orgArea, orgName } from "../../mocks/fixtures";
 // Receiver history (doc 12: GET /api/receiver/history, newest first, at most 50): every offer
 // this kitchen accepted, declined or missed, with the meals actually delivered.
 
-type Outcome = "delivered" | "accepted" | "declined" | "expired";
+type Outcome = "delivered" | "accepted" | "declined" | "expired" | "cancelled";
 
 const OUTCOME_KEY: Record<Outcome, MessageKey> = {
   delivered: "receiver.history.status.delivered",
   accepted: "receiver.history.status.accepted",
   declined: "receiver.history.status.declined",
   expired: "receiver.history.status.expired",
+  cancelled: "receiver.history.status.cancelled",
 };
 
 const OUTCOME_STYLE: Record<Outcome, string> = {
@@ -29,9 +30,12 @@ const OUTCOME_STYLE: Record<Outcome, string> = {
   accepted: "bg-turmeric-100 text-turmeric-800",
   declined: "bg-ink/5 text-ink/70",
   expired: "bg-chilli-50 text-chilli-700",
+  cancelled: "bg-chilli-50 text-chilli-700",
 };
 
 function outcomeOf(item: ReceiverHistoryItem): Outcome {
+  if (item.listing.status === "cancelled") return "cancelled";
+  if (item.listing.status === "expired") return "expired";
   if (item.offer_status === "accepted") {
     return item.meals_delivered !== null ? "delivered" : "accepted";
   }
@@ -119,7 +123,7 @@ export default function ReceiverHistory() {
               </Card>
             );
             // Seeded past rows have no offer page; offers from this demo link to theirs.
-            const linkable = item.offer_id.startsWith("off-");
+            const linkable = item.offer_id.startsWith("off-") || item.offer_id.startsWith("ofr-");
             return (
               <li key={item.offer_id}>
                 {linkable ? (

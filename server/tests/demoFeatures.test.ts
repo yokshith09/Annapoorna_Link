@@ -125,3 +125,50 @@ describe("weekly impact", () => {
     expect(open.body.weekly).toBeUndefined(); // no period, no bars
   });
 });
+
+describe("car demo volunteer & receiver cancellation visibility", () => {
+  it("shows >40-meal tasks with vehicle_fit=false to Ravi and vehicle_fit=true to Vamsi (Car)", async () => {
+    const { built, repo, clock } = setup({ demoMode: true, at: "2026-11-20T21:45:00+05:30" });
+    const posted = await request(built.app).post("/api/listings").set("Authorization", donor()).send(body(clock.now, 100));
+    const offer = repo.offersFor(posted.body.id).find((o) => o.status === "pending")!;
+    const rcv = tokenFor(repo.usersOfOrg(offer.receiver_org_id)[0].id, "receiver", offer.receiver_org_id);
+    await request(built.app).post(`/api/offers/${offer.id}/accept`).set("Authorization", rcv);
+
+    const raviTasks = await request(built.app)
+      .get("/api/tasks")
+      .set("Authorization", tokenFor("demo-volunteer-ravi", "volunteer", null));
+    const raviTask = raviTasks.body.find((t: { id: string }) => t.id === posted.body.id);
+    expect(raviTask).toBeDefined();
+    expect(raviTask.vehicle_fit).toBe(false);
+
+    const login = await request(built.app).post("/api/auth/demo-login").send({ account_id: "demo-volunteer-vamsi" });
+    expect(login.status).toBe(200);
+    const vamsiTasks = await request(built.app)
+      .get("/api/tasks")
+      .set("Authorization", `Bearer ${login.body.token}`);
+    const vamsiTask = vamsiTasks.body.find((t: { id: string }) => t.id === posted.body.id);
+    expect(vamsiTask).toBeDefined();
+    expect(vamsiTask.vehicle_fit).toBe(true);
+  });
+
+  it("exposes donor cancellation on the receiver's offer detail, timeline, and history", async () => {
+    const { built, repo, clock } = setup({ demoMode: true, at: "2026-11-20T21:45:00+05:30" });
+    const posted = await request(built.app).post("/api/listings").set("Authorization", donor()).send(body(clock.now, 40));
+    const offer = repo.offersFor(posted.body.id).find((o) => o.status === "pending")!;
+    const rcv = tokenFor(repo.usersOfOrg(offer.receiver_org_id)[0].id, "receiver", offer.receiver_org_id);
+    await request(built.app).post(`/api/offers/${offer.id}/accept`).set("Authorization", rcv);
+
+    clock.now += 60_000;
+    const cancelled = await request(built.app).post(`/api/listings/${posted.body.id}/cancel`).set("Authorization", donor());
+    expect(cancelled.status).toBe(200);
+
+    const detail = await request(built.app).get(`/api/offers/${offer.id}`).set("Authorization", rcv);
+    expect(detail.status).toBe(200);
+    expect(detail.body.listing.status).toBe("cancelled");
+    expect(detail.body.listing.timeline.map((e: { status: string }) => e.status)).toContain("cancelled");
+
+    const history = await request(built.app).get("/api/receiver/history").set("Authorization", rcv);
+    const row = history.body.find((h: { offer_id: string }) => h.offer_id === offer.id);
+    expect(row.listing.status).toBe("cancelled");
+  });
+});

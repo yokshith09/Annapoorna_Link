@@ -124,7 +124,7 @@ export function toOffer(repo: DemoRepo, o: OfferRow, viewer: AuthContext, now: D
   return {
     id: o.id,
     status: publicOfferStatus(o.status),
-    listing: toListing(repo, l, viewer),
+    listing: { ...toListing(repo, l, viewer), timeline: toTimeline(repo, l.id) },
     rank: o.rank,
     score: o.score,
     reasons: o.reasons,

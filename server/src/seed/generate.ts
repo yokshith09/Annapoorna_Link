@@ -69,6 +69,7 @@ export const DEMO_ACCOUNTS = [
   { account_id: "demo-receiver-asha", role: "receiver", label: "Asha Night Shelter", area: "Mehdipatnam", org_id: "org-shelter-1" },
   { account_id: "demo-receiver-annadanam", role: "receiver", label: "Annadanam Community Kitchen", area: "Begumpet", org_id: "org-kitchen-1" },
   { account_id: "demo-volunteer-ravi", role: "volunteer", label: "Ravi K.", area: "Kukatpally", org_id: null },
+  { account_id: "demo-volunteer-vamsi", role: "volunteer", label: "Vamsi T. (Car)", area: "Kukatpally", org_id: null },
   { account_id: "demo-sponsor", role: "sponsor", label: "Demo CSR Sponsor", area: "Hyderabad", org_id: null },
 ] as const;
 
@@ -208,15 +209,16 @@ export function buildSeed(): SeedData {
   }));
   VOLUNTEER_NAMES.forEach((name, i) => {
     const car = i >= 6;
+    const avail = rng() < 0.7;
     users.push({
-      id: i === 0 ? "demo-volunteer-ravi" : `usr-vol-${pad(i + 1)}`,
+      id: i === 0 ? "demo-volunteer-ravi" : i === 6 ? "demo-volunteer-vamsi" : `usr-vol-${pad(i + 1)}`,
       org_id: null,
       role: "volunteer",
       display_name: name,
       lang: rng() < 0.3 ? "te" : "en",
       vehicle: car ? "car" : "two_wheeler",
       capacity_meals: car ? 150 : 40,
-      available: i === 0 ? true : rng() < 0.7,
+      available: i === 0 || i === 6 ? true : avail,
     });
   });
   users.push({ id: "demo-sponsor", org_id: null, role: "sponsor", display_name: "Demo CSR Sponsor", lang: "en", vehicle: null, capacity_meals: null, available: false });
